@@ -18,7 +18,7 @@ docs/EisenhowerTable.png
 
 ## Tech Stack + Some details
 
-- **Language:** Java (JDK 27)
+- **Language:** Java (JDK 25 or later)
 - **GUI:** Swing (Java Inbuilt GUI) 
 - **Libraries:** Only standard Java libraries (java.time, java.util, java.io); nothing extra to install
 - **External tools:** N/A
@@ -27,30 +27,49 @@ docs/EisenhowerTable.png
 
 ## Setup
 
+Make sure you have Java 25 or newer (`java -version`). Then, from a terminal:
 
 ```bash
 git clone https://github.com/Vybhav26/ExpenseTracker
-cd your-project
-./install.sh   # or whatever
+cd ExpenseTracker
+javac -d out src/*.java
+java -cp out Main
 ```
+
+On Windows PowerShell, use `src\*.java` in the compile line.
+
+Run these from the project folder (not from inside `src`), because the app keeps its data in a `data` folder next to where you run it. The `data` folder is created automatically the first time.
 
 ## Usage
 
-1) Open the application.
+1) Open the application. It shows the current month.
 
-2) Enter an expense with its date, category, amount, and description.
+2) Enter an expense with its date (YYYY-MM-DD), category, amount, and description, then click **Add Expense**.
 
-3) View and filter recorded expenses.
+3) Use the month and year dropdowns to view the expenses of any month. Select a row to edit it (then **Update Selected**) or remove it (**Delete Selected**).
 
-4) Set budget limits.
+4) Set your limits:
+   - **Monthly budget:** type the amount in the Amount field, then click **Set Monthly Budget**.
+   - **Category limit:** type the category and the limit (in the Amount field), then click **Set Category Limit**.
 
-5) Monitor spending through the budget panel
+5) Monitor spending in the Summary panel: what you've spent, what's left, your status, the projected month-end total, and a progress bar for the monthly budget and for each category limit. Bars turn red when a category is over its limit.
 
+Messages (like an invalid date) show up in the terminal where you started the app.
+If you want to delete a Category limit, delete its `CATEGORY|...` line from `data/budget.txt` (with the app closed).
 ## Roadmap
 
-- Be able to filter categories 
-- Recurring expenses, like monthly subscriptions should be something the user doesn’t have to worry about unless they explicitly change it.
-- Potential ‘progress bar’ that gives an indicator of spending by category or time
+- Set up the Git repository and create the basic expense and budget classes -- **Completed First Commit**
+- Build the main window with an expense form and table -- **Completed in commit 8**
+- Add expense storage, filtering, and budget calculations -- **Completed in commit 17**
+- Add saving and loading with text files -- **Completed in commit 18**
+- Add a summary showing spending and budget information -- **Completed in commit 20**
+- Add filters, sorting, editing, and deleting expenses -- **Completed in commit 23**
+- Create the budget panel with spending limits and progress bars -- **Completed in commit 25**
+- Test the program and write the README -- **Seen in Final Commit**
+
+## Demo Video
+
+
 
 ## Author
 

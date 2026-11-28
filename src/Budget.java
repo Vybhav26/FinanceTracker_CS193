@@ -83,7 +83,7 @@ public class Budget{
         if(spentCents == limitCents){
             return "At Limit";
         }
-        if(spentCents >= limitCents * 0.80){
+        if(spentCents >= limitCents * 0.75){
             return "Near Limit";
         }
         return "On Track";
