@@ -52,6 +52,8 @@ public class ExpenseTrackerGUI extends JFrame {
         setLocationRelativeTo(null);
 
         createComponents();
+        // If you reopen the app, You'd need to see your pre-existing data
+        refreshAll();
     }
 
     private void createComponents() {
@@ -215,16 +217,81 @@ public class ExpenseTrackerGUI extends JFrame {
     }
 
     private void deleteExpense() {
+        int row = table.getSelectedRow();
+
+        if (row == -1) {
+            IO.println("Select an expense in the table first.");
+            return;
+        }
+
+        Expense selected = shownExpenses.get(row);
+        manager.removeExpense(selected);
+        fileManager.saveExpenses(manager.getExpenses());
+
+        clearFields();
+        refreshAll();
     }
 
     private void updateExpense() {
+        int row = table.getSelectedRow();
+
+        if (row == -1) {
+            IO.println("Select an expense in the table first.");
+            return;
+        }
+
+        Expense selected = shownExpenses.get(row);
+
+        try {
+            Expense input = readExpenseFromFields();
+            manager.editExpense(selected, input.getDate(), input.getCategory(), 
+            input.getAmount(), input.getDescription());
+            fileManager.saveExpenses(manager.getExpenses());
+
+            clearFields();
+            refreshAll();
+        } catch (DateTimeParseException e) {
+            IO.println("Invalid date. Use YYYY-MM-DD.");
+        } catch (NumberFormatException e) {
+            IO.println("Amount must be a number.");
+        } catch (IllegalArgumentException e) {
+            IO.println(e.getMessage());
+        }
     }
 
+    // Type the new budget in the Amount field, then click the button.
     private void setMonthlyBudget() {
+        try {
+            double amount = Double.parseDouble(amountField.getText().trim());
+            manager.getBudget().setMonthlyLimit(amount);
+            fileManager.saveBudget(manager.getBudget());
+
+            clearFields();
+            refreshAll();
+        } catch (NumberFormatException e) {
+            IO.println("Type the new monthly budget in the Amount field first.");
+        } catch (IllegalArgumentException e) {
+            IO.println(e.getMessage());
+        }
     }
 
+    // Type the category and its limit (in Amount), then click the button.
     private void setCategoryLimit() {
+        try {
+            String category = categoryField.getText();
+            double limit = Double.parseDouble(amountField.getText().trim());
+            manager.getBudget().setCategoryLimit(category, limit);
+            fileManager.saveBudget(manager.getBudget());
+
+            clearFields();
+            refreshAll();
+        } catch (NumberFormatException e) {
+            IO.println("Type the category in the Category field and its limit in the Amount field first.");
+        } catch (IllegalArgumentException e) {
+            IO.println(e.getMessage());
+        }
     }
+
 
     // Builds an Expense from the input fields. Throws if anything is invalid
     /*  
@@ -241,7 +308,11 @@ public class ExpenseTrackerGUI extends JFrame {
     }
 
     private void clearFields() {
-
+        dateField.setText(LocalDate.now().toString());
+        categoryField.setText("");
+        amountField.setText("");
+        descriptionField.setText("");
+        table.clearSelection();
     }
 
     // Bunch of set text method calls based on Expense.java
@@ -272,6 +343,8 @@ public class ExpenseTrackerGUI extends JFrame {
     // Refresh table and summary
     private void refreshAll() {
         refreshTable();
+        refreshSummary();
+        refreshCategories();
     }
 
     // Display expenses for the selected month
@@ -291,6 +364,37 @@ public class ExpenseTrackerGUI extends JFrame {
             tableModel.addRow(row);
         }
     }
+
+    private void refreshSummary() {
+        YearMonth month = getSelectedMonth();
+        Budget budget = manager.getBudget();
+        double limit = budget.getMonthlyLimit();
+        double spent = manager.getTotalSpent(month);
+
+        budgetLabel.setText(String.format("Monthly budget: $%.2f", limit));
+        spentLabel.setText(String.format("Spent: $%.2f", spent));
+        leftLabel.setText(String.format("Left to spend: $%.2f", limit - spent));
+        statusLabel.setText("Status: " + budget.getStatus(spent, limit));
+        projectedLabel.setText(String.format("Projected month-end: $%.2f", manager.getProjectedSpending(month, LocalDate.now())));
+    }
+
+    // One line per category limit, with its own status
+    private void refreshCategories() {
+        YearMonth month = getSelectedMonth();
+        Budget budget = manager.getBudget();
+        String text = "";
+
+        for (int i = 0; i < budget.getCategoryCount(); i++) {
+            String name = budget.getCategoryName(i);
+            double limit = budget.getCategoryLimit(name);
+            double spent = manager.getTotalSpentByCategory(month, name);
+
+            text = text + String.format("%s: $%.2f of $%.2f - %s\n", name, spent, limit, budget.getStatus(spent, limit));
+        }
+
+        categoryArea.setText(text);
+    }
+
 }
     /*
 

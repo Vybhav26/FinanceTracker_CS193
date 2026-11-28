@@ -13,9 +13,6 @@ public class ExpenseManager{
     }
 
     public void addExpense(Expense expense){
-        if(expense == null){
-            throw new IllegalArgumentException("Expense is required.");
-        }
         expenses.add(expense);
     }
 
@@ -39,34 +36,6 @@ public class ExpenseManager{
         return new ArrayList<>(expenses);
     }
 
-    // Only expenses in the given month and year count.
-    public double getTotalSpent(YearMonth month){
-        double total = 0;
-
-        for(Expense expense : expenses){
-            if(YearMonth.from(expense.getDate()).equals(month)){
-                total += expense.getAmount();
-            }
-        }
-
-        return total;
-    }
-
-    public double getTotalSpentByCategory(YearMonth month, String category){
-        double total = 0;
-
-        for(Expense expense : expenses){
-            boolean sameMonth = YearMonth.from(expense.getDate()).equals(month);
-            boolean sameCategory = expense.getCategory().equalsIgnoreCase(category);
-
-            if(sameMonth && sameCategory){
-                total += expense.getAmount();
-            }
-        }
-
-        return total;
-    }
-
     // Add expenses within a given month
     public ArrayList<Expense> getExpensesForMonth(YearMonth month){
         ArrayList<Expense> result = new ArrayList<>();
@@ -80,36 +49,40 @@ public class ExpenseManager{
         return result;
     }
 
-    // How many days of the month count as "spent so far".
-    // Past month: the whole month. Current month: up to today. Future month: 0.
-    public int getElapsedDays(YearMonth month, LocalDate today){
-        YearMonth current = YearMonth.from(today);
+    // Only expenses in the given month and year count.
+    public double getTotalSpent(YearMonth month){
+        double total = 0;
 
-        if(month.isBefore(current)){
-            return month.lengthOfMonth();
+        for(Expense expense : getExpensesForMonth(month)){
+            total += expense.getAmount();
         }
-        if(month.equals(current)){
-            return today.getDayOfMonth();
-        }
-        return 0;
+
+        return total;
     }
 
-    public double getDailyAverage(YearMonth month, LocalDate today){
-        int days = getElapsedDays(month, today);
+    public double getTotalSpentByCategory(YearMonth month, String category){
+        double total = 0;
 
-        if(days == 0){
-            return 0;
+        for(Expense expense : getExpensesForMonth(month)){
+            if(expense.getCategory().equalsIgnoreCase(category)){
+                total += expense.getAmount();
+            }
         }
-        return getTotalSpent(month) / days;
+
+        return total;
     }
 
     // Projected spending = daily average x days in the month.
-    // For a past month, the real total is already known, so return that instead.
+    // For any month except the current one, the real total is already known, so return that instead.
     public double getProjectedSpending(YearMonth month, LocalDate today){
-        if(month.isBefore(YearMonth.from(today))){
-            return getTotalSpent(month);
+        double spent = getTotalSpent(month);
+
+        if(!month.equals(YearMonth.from(today))){
+            return spent;
         }
-        return getDailyAverage(month, today) * month.lengthOfMonth();
+
+        double dailyAverage = spent / today.getDayOfMonth();
+        return dailyAverage * month.lengthOfMonth();
     }
 
     public Budget getBudget(){
@@ -117,9 +90,6 @@ public class ExpenseManager{
     }
 
     public void setBudget(Budget budget){
-        if(budget == null){
-            throw new IllegalArgumentException("Budget is required.");
-        }
         this.budget = budget;
     }
 }

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 public class FileManager{
 
-     private String expenseFile = "data/expenses.txt";
+    private String expenseFile = "data/expenses.txt";
     private String budgetFile = "data/budget.txt";
 
     public FileManager(){
@@ -12,18 +12,14 @@ public class FileManager{
     }
 
     // Each expense is one line: date|category|amount|description
-    // Returns true if the save worked.
-    public boolean saveExpenses(ArrayList<Expense> expenses){
+    public void saveExpenses(ArrayList<Expense> expenses){
         try(PrintWriter writer = new PrintWriter(new FileWriter(expenseFile))){
             for(Expense expense : expenses){
                 writer.println(expense.getDate() + "|" + expense.getCategory() + "|" + expense.getAmount() + "|" + expense.getDescription());
             }
         }catch(IOException e){
             System.out.println("Error saving expenses: " + e.getMessage());
-            return false;
         }
-
-        return true;
     }
 
     public ArrayList<Expense> loadExpenses(){
@@ -37,20 +33,23 @@ public class FileManager{
 
         try(BufferedReader reader = new BufferedReader(new FileReader(file))){
             String line = reader.readLine();
-            int lineNumber = 1;
 
             while(line != null){
-                // Skip blank lines.
-                if(!line.trim().isEmpty()){
-                    Expense expense = parseExpense(line, lineNumber);
+                try{
+                    // the -1 gets rid of last recorded value
+                    String[] parts = line.split("\\|", -1);
+                    LocalDate date = LocalDate.parse(parts[0]);
+                    String category = parts[1];
+                    double amount = Double.parseDouble(parts[2]);
+                    String description = parts[3];
 
-                    if(expense != null){
-                        expenses.add(expense);
-                    }
+                    // The Expense constructor rejects blank categories and non-positive (negative + 0) amounts
+                    expenses.add(new Expense(date, category, amount, description));
+                }catch(Exception e){
+                    System.out.println("Skipping bad line: " + line);
                 }
 
                 line = reader.readLine();
-                lineNumber++;
             }
         }catch(IOException e){
             System.out.println("Error loading expenses: " + e.getMessage());
@@ -59,34 +58,10 @@ public class FileManager{
         return expenses;
     }
 
-    // Turns one line into an Expense. Returns null if the line is bad.
-    private Expense parseExpense(String line, int lineNumber){
-        String[] parts = line.split("\\|", -1);
-
-        if(parts.length != 4){
-            System.out.println("Skipping line " + lineNumber + ": expected 4 fields.");
-            return null;
-        }
-
-        try{
-            LocalDate date = LocalDate.parse(parts[0].trim());
-            String category = parts[1];
-            double amount = Double.parseDouble(parts[2].trim());
-            String description = parts[3];
-
-            // The Expense constructor rejects blank categories and non-positive amounts.
-            return new Expense(date, category, amount, description);
-        }catch(Exception e){
-            System.out.println("Skipping line " + lineNumber + ": " + e.getMessage());
-            return null;
-        }
-    }
-
     // The budget file looks like this:
     // MONTHLY|1000.0
     // CATEGORY|food|300.0
-    // Returns true if the save worked.
-    public boolean saveBudget(Budget budget){
+    public void saveBudget(Budget budget){
         try(PrintWriter writer = new PrintWriter(new FileWriter(budgetFile))){
             writer.println("MONTHLY|" + budget.getMonthlyLimit());
 
@@ -96,10 +71,7 @@ public class FileManager{
             }
         }catch(IOException e){
             System.out.println("Error saving budget: " + e.getMessage());
-            return false;
         }
-
-        return true;
     }
 
     public Budget loadBudget(){
@@ -115,17 +87,13 @@ public class FileManager{
 
             while(line != null){
                 String[] parts = line.split("\\|");
-                String type = parts[0];
 
-                if(type.equals("MONTHLY")){
-                    double monthly = Double.parseDouble(parts[1]);
-                    budget.setMonthlyLimit(monthly);
+                if(parts[0].equals("MONTHLY")){
+                    budget.setMonthlyLimit(Double.parseDouble(parts[1]));
                 }
 
-                if(type.equals("CATEGORY")){
-                    String category = parts[1];
-                    double limit = Double.parseDouble(parts[2]);
-                    budget.setCategoryLimit(category, limit);
+                if(parts[0].equals("CATEGORY")){
+                    budget.setCategoryLimit(parts[1], Double.parseDouble(parts[2]));
                 }
 
                 line = reader.readLine();
