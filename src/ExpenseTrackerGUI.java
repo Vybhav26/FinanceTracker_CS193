@@ -23,7 +23,7 @@ public class ExpenseTrackerGUI extends JFrame {
     private JTextField amountField;
     private JTextField descriptionField;
 
-    // Month fields
+    // Month fields -- Dropdown Box syntax
     private JComboBox<String> monthBox;
     private JComboBox<Integer> yearBox;
 
@@ -86,8 +86,11 @@ public class ExpenseTrackerGUI extends JFrame {
 
         LocalDate today = LocalDate.now();
 
-        for (int year = today.getYear() - 5;
-             year <= today.getYear() + 1; year++) {
+        // In the dropdown, include 'yearsBefore' years before the current year 
+        int yearsBefore = 3;
+        for (int year = today.getYear() - yearsBefore;
+             year <= today.getYear() + 1; 
+             year++) {
             yearBox.addItem(year);
         }
 
@@ -109,6 +112,8 @@ public class ExpenseTrackerGUI extends JFrame {
             "Date", "Category", "Amount", "Description"
         };
 
+        // DefaultTableModel manages the data displayed in the JTable
+        // isCellEditable determines whether a cell can be edited by the user
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -193,6 +198,20 @@ public class ExpenseTrackerGUI extends JFrame {
     // Refactoring some of the old methods so it relies on ArrayLists, not Hashmaps
 
     private void addExpense() {
+        try {
+            Expense expense = readExpenseFromFields();
+            manager.addExpense(expense);
+            fileManager.saveExpenses(manager.getExpenses());
+
+            clearFields();
+            refreshAll();
+        } catch (DateTimeParseException e) {
+            IO.println("Invalid date. Use YYYY-MM-DD.");
+        } catch (NumberFormatException e) {
+            IO.println("Amount must be a number.");
+        } catch (IllegalArgumentException e) {
+            IO.println(e.getMessage());
+        }
     }
 
     private void deleteExpense() {
@@ -207,7 +226,47 @@ public class ExpenseTrackerGUI extends JFrame {
     private void setCategoryLimit() {
     }
 
+    // Builds an Expense from the input fields. Throws if anything is invalid
+    /*  
+    Logic:
+    fetch each value based on Expense.java
+    */
+    private Expense readExpenseFromFields() {
+        LocalDate date = LocalDate.parse(dateField.getText().trim());
+        String category = categoryField.getText();
+        double amount = Double.parseDouble(amountField.getText().trim());
+        String description = descriptionField.getText();
+
+        return new Expense(date, category, amount, description);
+    }
+
+    private void clearFields() {
+
+    }
+
+    // Bunch of set text method calls based on Expense.java
+    // Copy the selected row into the input fields
     private void loadSelectedIntoFields() {
+        int row = table.getSelectedRow();
+
+        if (row == -1 || row >= shownExpenses.size()) {
+            return;
+        }
+
+        Expense selected = shownExpenses.get(row);
+
+        dateField.setText(selected.getDate().toString());
+        categoryField.setText(selected.getCategory());
+        amountField.setText(String.format("%.2f", selected.getAmount()));
+        descriptionField.setText(selected.getDescription());
+    }
+
+    // Get Month 
+    private YearMonth getSelectedMonth() {
+        int year = (Integer) yearBox.getSelectedItem();
+        int month = monthBox.getSelectedIndex() + 1;
+
+        return YearMonth.of(year, month);
     }
 
     // Refresh table and summary
@@ -217,8 +276,7 @@ public class ExpenseTrackerGUI extends JFrame {
 
     // Display expenses for the selected month
     private void refreshTable() {
-        // TODO: write the implementation so the below line is valid
-        // shownExpenses = manager.getExpensesForMonth(getSelectedMonth());
+         shownExpenses = manager.getExpensesForMonth(getSelectedMonth());
 
         tableModel.setRowCount(0);
 
