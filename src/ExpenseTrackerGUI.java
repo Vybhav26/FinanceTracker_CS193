@@ -33,8 +33,11 @@ public class ExpenseTrackerGUI extends JFrame {
     private JLabel leftLabel;
     private JLabel statusLabel;
     private JLabel projectedLabel;
-    private JTextArea categoryArea;
 
+    // Replaces Category Area for feature
+    private JProgressBar budgetBar;
+    private JPanel categoryBars;
+    
     private static final String[] MONTH_NAMES = {
         "January", "February", "March", "April",
         "May", "June", "July", "August",
@@ -151,6 +154,10 @@ public class ExpenseTrackerGUI extends JFrame {
         summaryPanel.setBorder(BorderFactory.createTitledBorder("Summary"));
         summaryPanel.setPreferredSize(new Dimension(320, 100));
 
+        // Feature Add, status bars:
+        budgetBar = new JProgressBar(0, 100);
+        budgetBar.setStringPainted(true);
+
         budgetLabel = new JLabel("Monthly budget:");
         spentLabel = new JLabel("Spent:");
         leftLabel = new JLabel("Left to spend:");
@@ -164,11 +171,18 @@ public class ExpenseTrackerGUI extends JFrame {
         summaryPanel.add(Box.createVerticalStrut(10));
         summaryPanel.add(projectedLabel);
         summaryPanel.add(Box.createVerticalStrut(10));
+        // Feature Addition
+        summaryPanel.add(budgetBar);
 
-        categoryArea = new JTextArea();
-        categoryArea.setEditable(false);
+//        categoryArea = new JTextArea();
+//        categoryArea.setEditable(false);
+// supposed to by Y.. 
+        categoryBars = new JPanel();
+        categoryBars.setLayout(new BoxLayout(categoryBars, BoxLayout.X_AXIS));
 
-        JScrollPane categoryScroll = new JScrollPane(categoryArea);
+        JScrollPane categoryScroll = new JScrollPane(categoryBars);
+
+//        JScrollPane categoryScroll = new JScrollPane(categoryArea);
         categoryScroll.setBorder(
             BorderFactory.createTitledBorder("Category limits")
         );
@@ -344,7 +358,7 @@ public class ExpenseTrackerGUI extends JFrame {
     private void refreshAll() {
         refreshTable();
         refreshSummary();
-        refreshCategories();
+        refreshBars();
     }
 
     // Display expenses for the selected month
@@ -378,6 +392,43 @@ public class ExpenseTrackerGUI extends JFrame {
         projectedLabel.setText(String.format("Projected month-end: $%.2f", manager.getProjectedSpending(month, LocalDate.now())));
     }
 
+
+    // Progress bars: one for the monthly budget, one per category limit
+    private void refreshBars() {
+        YearMonth month = getSelectedMonth();
+        Budget budget = manager.getBudget();
+
+        // Overall bar
+        double spent = manager.getTotalSpent(month);
+        budgetBar.setValue((int) Math.round(spent / budget.getMonthlyLimit() * 100));
+
+        // One bar per category limit
+        categoryBars.removeAll();
+
+        for (int i = 0; i < budget.getCategoryCount(); i++) {
+            String name = budget.getCategoryName(i);
+            double limit = budget.getCategoryLimit(name);
+            double categorySpent = manager.getTotalSpentByCategory(month, name);
+            String status = budget.getStatus(categorySpent, limit);
+            int percent = (int) Math.round(categorySpent / limit * 100);
+
+            JProgressBar bar = new JProgressBar(0, 100);
+            bar.setValue(percent);
+            bar.setStringPainted(true);
+            bar.setString(name + ": " + percent + "% - " + status);
+
+            if (status.equals("Over Budget")) {
+                bar.setForeground(Color.RED);
+            }
+
+            categoryBars.add(bar);
+        }
+
+        categoryBars.revalidate();
+        categoryBars.repaint();
+    }
+
+    /* 
     // One line per category limit, with its own status
     private void refreshCategories() {
         YearMonth month = getSelectedMonth();
@@ -394,6 +445,7 @@ public class ExpenseTrackerGUI extends JFrame {
 
         categoryArea.setText(text);
     }
+    */
 
 }
     /*
