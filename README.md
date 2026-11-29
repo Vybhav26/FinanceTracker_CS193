@@ -67,9 +67,18 @@ If you want to delete a Category limit, delete its `CATEGORY|...` line from `dat
 - Create the budget panel with spending limits and progress bars -- **Completed in commit 25**
 - Test the program and write the README -- **Seen in Final Commit**
 
+## Changes from Diagram:
+
+- **Filtering and totals moved into `ExpenseManager`.** 
+- **Projection moved from `Budget` to `ExpenseManager`.** Projecting month-end spending needs the month's expenses, so it lives in `getProjectedSpending`.
+- **`Budget` simplified.** `calculateRemaining()` was dropped (the GUI subtracts spent from the limit).
+- **No HashMap.** Category limits are stored in two parallel `ArrayList`s (names and limits), since the level of complexity wasn't needed.
+- **File formatting moved into `FileManager`.** `Expense` no longer has `toFileLine()` and `fromFileLine()`. `FileManager` writes and reads the lines, and `load` methods return the loaded data.
+- **Added beyond the diagram:** month and year selector, editing expenses, category limits saved in `budget.txt`, input validation, skipping bad lines when loading, progress bars (the Schedule feature), and tests.
+
 ## Demo Video
 
-
+[Project walkthrough](https://drive.google.com/file/d/1EGTqBub8fd1qAKOeqIU-0rC0aP390zUG/view?usp=sharing)
 
 ## Author
 
